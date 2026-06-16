@@ -1,0 +1,24 @@
+{
+  "fileId": "test2_d459895b04d7a44a1479fdbf3e67fa44",
+  "fileName": "t2_resume.dat",
+  "fileSize": 8388608,
+  "chunkSize": 2097152,
+  "totalChunks": 4,
+  "fileHash": "d459895b04d7a44a1479fdbf3e67fa44",
+  "uploadedChunks": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "chunkHashes": {
+    "0": "93c10ffeb0532bdd4148a78b8d20d76d",
+    "1": "93c10ffeb0532bdd4148a78b8d20d76d",
+    "2": "93c10ffeb0532bdd4148a78b8d20d76d",
+    "3": "93c10ffeb0532bdd4148a78b8d20d76d"
+  },
+  "status": "completed",
+  "createdAt": 1781610278182,
+  "mergedAt": 1781610278348,
+  "mergedPath": "D:\\trae-bz\\TraeProjects\\161\\server\\merged\\t2_resume.dat"
+}

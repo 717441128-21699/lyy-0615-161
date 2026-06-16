@@ -1,0 +1,22 @@
+{
+  "fileId": "test1_700c760f50eebcab02caef2ffef7376b",
+  "fileName": "t1_normal.dat",
+  "fileSize": 6291456,
+  "chunkSize": 2097152,
+  "totalChunks": 3,
+  "fileHash": "700c760f50eebcab02caef2ffef7376b",
+  "uploadedChunks": [
+    0,
+    1,
+    2
+  ],
+  "chunkHashes": {
+    "0": "d9e1f93e2e0e684fb203bd553466a086",
+    "1": "d9e1f93e2e0e684fb203bd553466a086",
+    "2": "d9e1f93e2e0e684fb203bd553466a086"
+  },
+  "status": "completed",
+  "createdAt": 1781610277996,
+  "mergedAt": 1781610278132,
+  "mergedPath": "D:\\trae-bz\\TraeProjects\\161\\server\\merged\\t1_normal.dat"
+}

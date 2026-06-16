@@ -289,9 +289,215 @@ app.post('/api/merge', async (req, res) => {
   }
 });
 
+function getAllMetadata() {
+  const result = [];
+  if (!fs.existsSync(METADATA_DIR)) return result;
+  const files = fs.readdirSync(METADATA_DIR).filter(f => f.endsWith('.json'));
+  for (const f of files) {
+    try {
+      const meta = JSON.parse(fs.readFileSync(path.join(METADATA_DIR, f), 'utf-8'));
+      let chunkSizeBytes = 0;
+      let chunkCount = 0;
+      for (let i = 0; i < meta.totalChunks; i++) {
+        const cp = getChunkPath(meta.fileId, i);
+        if (fs.existsSync(cp)) {
+          try {
+            chunkSizeBytes += fs.statSync(cp).size;
+            chunkCount++;
+          } catch (e) {}
+        }
+      }
+      let mergedSize = 0;
+      if (meta.status === 'completed' && meta.mergedPath && fs.existsSync(meta.mergedPath)) {
+        try { mergedSize = fs.statSync(meta.mergedPath).size; } catch (e) {}
+      }
+      result.push({
+        ...meta,
+        actualChunkCount: chunkCount,
+        chunksSizeBytes: chunkSizeBytes,
+        mergedSizeBytes: mergedSize,
+        totalBytesUsed: chunkSizeBytes + mergedSize
+      });
+    } catch (e) {}
+  }
+  return result;
+}
+
+function dirSize(dirPath) {
+  if (!fs.existsSync(dirPath)) return 0;
+  let total = 0;
+  for (const f of fs.readdirSync(dirPath)) {
+    const fp = path.join(dirPath, f);
+    try {
+      const st = fs.statSync(fp);
+      if (st.isDirectory()) total += dirSize(fp);
+      else total += st.size;
+    } catch (e) {}
+  }
+  return total;
+}
+
+app.get('/api/admin/tasks', async (req, res) => {
+  const { status } = req.query;
+  let tasks = getAllMetadata();
+  if (status) tasks = tasks.filter(t => t.status === status);
+  tasks.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  res.json({
+    count: tasks.length,
+    tasks
+  });
+});
+
+app.get('/api/admin/stats', async (req, res) => {
+  const tasks = getAllMetadata();
+  const byStatus = {};
+  let chunksTotalBytes = 0;
+  let mergedTotalBytes = 0;
+  for (const t of tasks) {
+    byStatus[t.status] = (byStatus[t.status] || 0) + 1;
+    chunksTotalBytes += t.chunksSizeBytes || 0;
+    mergedTotalBytes += t.mergedSizeBytes || 0;
+  }
+  res.json({
+    totalTasks: tasks.length,
+    byStatus,
+    uploadsDirBytes: dirSize(UPLOAD_DIR),
+    mergedDirBytes: dirSize(MERGED_DIR),
+    metadataDirBytes: dirSize(METADATA_DIR),
+    computedBytes: {
+      chunksTotalBytes,
+      mergedTotalBytes,
+      total: chunksTotalBytes + mergedTotalBytes
+    }
+  });
+});
+
+app.get('/api/admin/task/:fileId', async (req, res) => {
+  const { fileId } = req.params;
+  const meta = loadMetadata(fileId);
+  if (!meta) return res.status(404).json({ error: '任务不存在' });
+  const chunkDetail = [];
+  let bytes = 0;
+  for (let i = 0; i < meta.totalChunks; i++) {
+    const cp = getChunkPath(fileId, i);
+    const exists = fs.existsSync(cp);
+    let size = 0;
+    if (exists) { try { size = fs.statSync(cp).size; bytes += size; } catch (e) {} }
+    chunkDetail.push({ index: i, exists, size });
+  }
+  res.json({
+    ...meta,
+    chunks: chunkDetail,
+    chunksTotalBytes: bytes,
+    missingChunks: meta.totalChunks - meta.uploadedChunks.length
+  });
+});
+
+app.delete('/api/admin/task/:fileId', async (req, res) => {
+  const { fileId } = req.params;
+  const { removeMerged } = req.query;
+
+  await acquireLock(fileId);
+  try {
+    const meta = loadMetadata(fileId);
+    if (!meta) return res.status(404).json({ error: '任务不存在' });
+
+    let removedChunks = 0;
+    let removedChunkBytes = 0;
+    for (let i = 0; i < meta.totalChunks; i++) {
+      const cp = getChunkPath(fileId, i);
+      if (fs.existsSync(cp)) {
+        try {
+          removedChunkBytes += fs.statSync(cp).size;
+          fs.unlinkSync(cp);
+          removedChunks++;
+        } catch (e) {}
+      }
+      const tmp = cp + '.tmp';
+      if (fs.existsSync(tmp)) { try { fs.unlinkSync(tmp); } catch (e) {} }
+    }
+
+    let removedMerged = false;
+    let removedMergedBytes = 0;
+    if (removeMerged === 'true' || removeMerged === '1') {
+      if (meta.mergedPath && fs.existsSync(meta.mergedPath)) {
+        try {
+          removedMergedBytes = fs.statSync(meta.mergedPath).size;
+          fs.unlinkSync(meta.mergedPath);
+          removedMerged = true;
+        } catch (e) {}
+      }
+    }
+
+    const metaPath = getMetadataPath(fileId);
+    if (fs.existsSync(metaPath)) fs.unlinkSync(metaPath);
+    if (fs.existsSync(metaPath + '.tmp')) fs.unlinkSync(metaPath + '.tmp');
+
+    res.json({
+      message: '任务已清理',
+      fileId,
+      removedChunks,
+      removedChunkBytes,
+      removedMerged,
+      removedMergedBytes,
+      totalRemovedBytes: removedChunkBytes + removedMergedBytes
+    });
+  } finally {
+    releaseLock(fileId);
+  }
+});
+
+app.delete('/api/admin/cleanup', async (req, res) => {
+  const { days, dryRun } = req.query;
+  const cutoff = Date.now() - (parseInt(days || '7') * 24 * 3600 * 1000);
+  const tasks = getAllMetadata();
+  const toRemove = tasks.filter(t =>
+    (t.status === 'completed' || (t.status === 'uploading' && (t.createdAt || 0) < cutoff))
+  );
+  const result = [];
+  let totalBytes = 0;
+  let totalFiles = 0;
+
+  for (const t of toRemove) {
+    await acquireLock(t.fileId);
+    try {
+      let bytes = 0;
+      let chunks = 0;
+      for (let i = 0; i < t.totalChunks; i++) {
+        const cp = getChunkPath(t.fileId, i);
+        if (fs.existsSync(cp)) {
+          try {
+            bytes += fs.statSync(cp).size;
+            if (dryRun !== 'true') fs.unlinkSync(cp);
+            chunks++;
+          } catch (e) {}
+        }
+      }
+      if (dryRun !== 'true') {
+        const metaPath = getMetadataPath(t.fileId);
+        if (fs.existsSync(metaPath)) fs.unlinkSync(metaPath);
+      }
+      result.push({ fileId: t.fileId, fileName: t.fileName, status: t.status, chunks, bytes });
+      totalBytes += bytes;
+      totalFiles += chunks;
+    } finally {
+      releaseLock(t.fileId);
+    }
+  }
+  res.json({
+    dryRun: dryRun === 'true',
+    cutoffDate: new Date(cutoff).toISOString(),
+    removedTasks: result.length,
+    removedChunks: totalFiles,
+    freedBytes: totalBytes,
+    tasks: result
+  });
+});
+
 app.listen(PORT, () => {
   console.log(`文件传输服务端已启动: http://localhost:${PORT}`);
   console.log(`上传目录: ${UPLOAD_DIR}`);
   console.log(`合并目录: ${MERGED_DIR}`);
   console.log(`元数据目录: ${METADATA_DIR}`);
+  console.log(`管理接口: /api/admin/tasks, /api/admin/stats, /api/admin/task/:id`);
 });

@@ -1,0 +1,16 @@
+{
+  "fileId": "test4_d91b00ec001fe668064f8b8b42f2b065",
+  "fileName": "t4_hash.dat",
+  "fileSize": 2097152,
+  "chunkSize": 1048576,
+  "totalChunks": 2,
+  "fileHash": "d91b00ec001fe668064f8b8b42f2b065",
+  "uploadedChunks": [
+    0
+  ],
+  "chunkHashes": {
+    "0": "8dbca52e5eb3cdac2a167944a2fb5e76"
+  },
+  "status": "uploading",
+  "createdAt": 1781610278416
+}

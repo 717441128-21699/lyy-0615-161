@@ -1,0 +1,20 @@
+{
+  "fileId": "test3_626903509ffab77144a0776c07800c97",
+  "fileName": "t3_dup.dat",
+  "fileSize": 2097152,
+  "chunkSize": 1048576,
+  "totalChunks": 2,
+  "fileHash": "626903509ffab77144a0776c07800c97",
+  "uploadedChunks": [
+    0,
+    1
+  ],
+  "chunkHashes": {
+    "0": "fa249c3147f0d5c5a23d0c084700c058",
+    "1": "fa249c3147f0d5c5a23d0c084700c058"
+  },
+  "status": "completed",
+  "createdAt": 1781610278361,
+  "mergedAt": 1781610278404,
+  "mergedPath": "D:\\trae-bz\\TraeProjects\\161\\server\\merged\\t3_dup.dat"
+}
