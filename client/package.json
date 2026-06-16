@@ -1,0 +1,13 @@
+{
+  "name": "file-transfer-client",
+  "version": "1.0.0",
+  "description": "断点续传分片并发文件传输客户端",
+  "main": "client.js",
+  "scripts": {
+    "start": "node client.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "form-data": "^4.0.0"
+  }
+}

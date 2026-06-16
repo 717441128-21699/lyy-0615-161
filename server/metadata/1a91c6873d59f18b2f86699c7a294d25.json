@@ -1,0 +1,32 @@
+{
+  "fileId": "1a91c6873d59f18b2f86699c7a294d25",
+  "fileName": "test_15MB_1781609292587.dat",
+  "fileSize": 15728640,
+  "chunkSize": 2097152,
+  "totalChunks": 8,
+  "fileHash": "d54fd4431575b7e91de2fd5f47e23133",
+  "uploadedChunks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "chunkHashes": {
+    "0": "e9c7b148d48000752a681dad665be94f",
+    "1": "262e53ff257b64754b09f8a0c43c1958",
+    "2": "970cbfd999e2badbf5bea544b2a2b2fd",
+    "3": "0b74410728a24054c5b3e5543a604e53",
+    "4": "7515ce997835bd7c8803675a7315aa36",
+    "5": "e290d877824b4b8c0904d36c1c267cd2",
+    "6": "528e9378c498e1dd250a7f60cd4223ae",
+    "7": "e72ddbce601fa83d3f6503147b882acd"
+  },
+  "status": "completed",
+  "createdAt": 1781609355277,
+  "mergedAt": 1781609355619,
+  "mergedPath": "D:\\trae-bz\\TraeProjects\\161\\server\\merged\\test_15MB_1781609292587.dat"
+}
